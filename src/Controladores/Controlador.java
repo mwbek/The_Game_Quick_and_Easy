@@ -79,8 +79,8 @@ public class Controlador implements IControladorRemoto {
                 case NUEVO_JUGADOR:
                     try {
                         //Si el jugador no es el anfitrion
+                        vista.actualizarMenuLobby();
                         if(jugador != null){
-                            vista.actualizarMenuLobby();
                             vista.actualizarListaJugadores();
                             vista.mostrarMensaje("[" + juego.getJugadores()[juego.getJugadores().length-1].getNombre() + "] se unio a la partida:  (" + juego.getJugadores().length + "/ 5)");
 
@@ -297,7 +297,13 @@ public class Controlador implements IControladorRemoto {
 
     public boolean esAnfitrion(){
         try{
-            return jugador.equals(juego.getAnfitrion());
+            if(jugador != null){
+                return jugador.equals(juego.getAnfitrion());
+            }
+            else{
+                return false;
+            }
+
         } catch (RemoteException e) {
             vista.mostrarError("Hubo un error de conexion con el servidor: " + e.getMessage());
             return false;

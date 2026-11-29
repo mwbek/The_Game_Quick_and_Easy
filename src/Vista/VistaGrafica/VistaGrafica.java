@@ -59,6 +59,7 @@ public class VistaGrafica implements IVista {
                 menuPrincipalController.actualizarMensajeAnfitrion();
             }
         });
+        actualizarListaJugadores();
     }
 
     @Override
