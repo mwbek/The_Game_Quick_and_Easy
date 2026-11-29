@@ -32,10 +32,6 @@ public class VistaGrafica implements IVista {
     @Override
     public void mostrarHUDJugador() {
 
-        if(controlador.seReseteoLaPartida()){
-            partidaController = null;
-        }
-
         Platform.runLater(() -> {
             //Cargo la vista una sola vez, despues voy actualizando
             if (partidaController == null) {
@@ -93,7 +89,7 @@ public class VistaGrafica implements IVista {
             controlador.cerrarApp();
             return;
         }
-
+        partidaController = null;
         stagePrincipal.setOnCloseRequest(e -> this.salir());
         menuPrincipalController = cargar(stagePrincipal,"/Vista/VistaGrafica/GUI/menuPrincipal.fxml");
         menuPrincipalController.setControlador(controlador);
