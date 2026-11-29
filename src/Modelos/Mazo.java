@@ -12,6 +12,12 @@ import java.util.*;
 public class Mazo implements IMazo, Serializable {
 
     private Stack<ICarta> pilaMazo;
+    //private final int CANTIDAD_COLORES = 5;
+    //private final int CANTIDAD_CARTAS_POR_COLOR = 10;
+
+    private final int CANTIDAD_COLORES = 1;
+    private final int CANTIDAD_CARTAS_POR_COLOR = 3;
+
 
     public Mazo() {
         pilaMazo = new Stack<>();
@@ -66,7 +72,7 @@ public class Mazo implements IMazo, Serializable {
         List<ICarta> cartas = new ArrayList<>();
 
         ColorCarta[] colores = ColorCarta.values();
-        for(int i = 0; i < 5; i++){
+        for(int i = 0; i < CANTIDAD_COLORES; i++){
             generarCartasPorColor(colores[i], cartas);
         }
         boolean mazoCreado = pilaMazo.addAll(cartas);
@@ -76,8 +82,8 @@ public class Mazo implements IMazo, Serializable {
         else throw new EmptyStackException();
     }
 
-    private static void generarCartasPorColor(ColorCarta color, List<ICarta> cartas) {
-        for(int i = 1; i < 11; i++){
+    private void generarCartasPorColor(ColorCarta color, List<ICarta> cartas) {
+        for(int i = 1; i < CANTIDAD_CARTAS_POR_COLOR+1; i++){
             cartas.add(new Carta(color, i));
         }
         //Mezcla las cartas
