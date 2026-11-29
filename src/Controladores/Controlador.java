@@ -15,12 +15,12 @@ import exceptions.PartidaIniciadaException;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
+import java.rmi.Remote;
 import java.rmi.RemoteException;
 import java.util.Arrays;
 import java.util.List;
 
-import static Enumerados.Eventos.JUGANDO;
-import static Enumerados.Eventos.SIN_INICIAR;
+import static Enumerados.Eventos.*;
 
 public class Controlador implements IControladorRemoto {
 
@@ -28,6 +28,8 @@ public class Controlador implements IControladorRemoto {
     private ITheGame juego;
     private  IJugador jugador;
     private boolean partidaReseteada = false;
+    private boolean partidaFinalizada = false;
+
     public Controlador(){
     }
 
@@ -62,8 +64,14 @@ public class Controlador implements IControladorRemoto {
                     break;
 
                 case CARTA_JUGADA:
+                    try{
                         //Actualizo el HUD a todos los jugadores
-                        vista.mostrarHUDJugador();
+                        if(juego.getEstadoPartida() == JUGANDO) vista.mostrarHUDJugador();
+                    }
+                    catch (RemoteException e){
+                        vista.mostrarError("Error al conectar con el servidor: " + e.getMessage());
+                    }
+
                     break;
 
                 case CAMBIO_DE_RONDA:
@@ -104,13 +112,16 @@ public class Controlador implements IControladorRemoto {
                     }
                     break;
                 case GANARON:
+                    partidaFinalizada = true;
                     vista.jugadoresGanaron();
                     break;
                 case PERDIERON:
+                    partidaFinalizada = true;
                     vista.jugadoresPerdieron();
                     break;
 
                 case JUGADORES_INSUFICIENTES:
+                    partidaFinalizada = true;
                     vista.jugadoresInsuficientes();
                     break;
 
@@ -119,7 +130,6 @@ public class Controlador implements IControladorRemoto {
         }
 
     }
-
 
 
     public void verHistorial(){
@@ -131,6 +141,10 @@ public class Controlador implements IControladorRemoto {
             vista.mostrarError("Error al conectar con el servidor: " + e.getMessage());
         }
 
+    }
+
+    public boolean terminoLaPartida(){
+        return partidaFinalizada;
     }
 
 
@@ -343,9 +357,17 @@ public class Controlador implements IControladorRemoto {
     }
 
     public void volverAJugar(){
-        resetearPartida();
-        jugador = null;
-        vista.iniciar();
+        partidaFinalizada = false;
+        try{
+            if(juego.getEstadoPartida() != SIN_INICIAR){
+                resetearPartida();
+            }
+            jugador = null;
+            vista.iniciar();
+        } catch (RemoteException e) {
+            vista.mostrarError("Error al conectar con el servidor: " + e.getMessage());
+        }
+
     }
 
 
