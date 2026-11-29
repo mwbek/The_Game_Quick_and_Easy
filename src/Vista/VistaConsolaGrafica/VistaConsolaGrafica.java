@@ -40,10 +40,6 @@ public class VistaConsolaGrafica implements IVista {
     @Override
     public void mostrarHUDJugador() {
 
-        if(controlador.seReseteoLaPartida()){
-            vistaConsolaController = null;
-        }
-
         Platform.runLater(() -> {
             //Cargo la vista una sola vez, despues voy actualizando
             if (vistaConsolaController == null) {
@@ -58,7 +54,7 @@ public class VistaConsolaGrafica implements IVista {
 
 
 
-            if(controlador.seInicioLaPartida()){
+            if(controlador.seInicioLaPartida() && !controlador.terminoLaPartida()){
                 String mensajeCompleto = getMensajesHud();
                 vistaConsolaController.agregarMensaje(mensajeCompleto);
                 if(controlador.esTurno()) mostrarMensaje("Ingrese una de las siguientes opciones:\n1) Jugar carta\n2) Pasar turno");
@@ -130,6 +126,9 @@ public class VistaConsolaGrafica implements IVista {
             controlador.cerrarApp();
             return;
         }
+        //Inicializo las variables
+        menuMostrado = false;
+        cartaElegida = -1;
 
         stagePrincipal.setOnCloseRequest(e -> this.salir());
         vistaConsolaController = cargar(stagePrincipal,"/Vista/VistaGrafica/GUI/vistaConsolaGrafica.fxml");
@@ -155,11 +154,15 @@ public class VistaConsolaGrafica implements IVista {
     @Override
     public void jugadoresGanaron() {
         vistaConsolaController.agregarMensaje("[PARTIDA FINALIZADA] - GANAN LOS JUGADORES!!!");
+        mostrarMensaje("Ingrese un (1) para volver a jugar");
+        mostrarMensaje("Ingrese un (2) para ver el historial del juego");
     }
 
     @Override
     public void jugadoresPerdieron() {
         vistaConsolaController.agregarMensaje("[PARTIDA FINALIZADA] - LOS JUGADORES PERDIERON");
+        mostrarMensaje("Ingrese un (1) para volver a jugar");
+        mostrarMensaje("Ingrese un (2) para ver el historial del juego");
     }
 
     @Override
@@ -185,6 +188,8 @@ public class VistaConsolaGrafica implements IVista {
     @Override
     public void jugadoresInsuficientes() {
         vistaConsolaController.agregarMensaje("[PARTIDA FINALIZADA] - CANTIDAD INSUFICIENTE DE JUGADORES");
+        mostrarMensaje("Ingrese un (1) para volver a jugar");
+        mostrarMensaje("Ingrese un (2) para ver el historial del juego");
     }
 
     @Override
@@ -224,8 +229,8 @@ public class VistaConsolaGrafica implements IVista {
         }
 
         // 2) Lobby
-        if (!controlador.seInicioLaPartida()) {
-            if (input.equals("1")) controlador.iniciarPartida();   // el controlador ya valida si es anfitrión
+        if (!controlador.seInicioLaPartida() && !controlador.terminoLaPartida()) {
+            if (input.equals("1")) controlador.iniciarPartida();
             else if (input.equals("2")) controlador.verHistorial();
             else {
                 mostrarError("Opción inválida");
@@ -236,11 +241,24 @@ public class VistaConsolaGrafica implements IVista {
             return;
         }
 
-        // 3) Partida
+        //3) Fin de partida
+        if(controlador.terminoLaPartida()){
+            if (input.equals("1")) controlador.volverAJugar();   // el controlador ya valida si es anfitrión
+            else if (input.equals("2")) controlador.verHistorial();
+            else {
+                mostrarError("Opción inválida");
+                mostrarMensaje("Ingrese un (1) para volver a jugar");
+                mostrarMensaje("Ingrese un (2) para ver el historial del juego");
+            }
+            return;
+        }
+
+        //4) Partida
         if (!controlador.esTurno()) {
             mostrarError("No es tu turno");
             return;
         }
+
         procesarTurno(input);
     }
 
@@ -262,9 +280,8 @@ public class VistaConsolaGrafica implements IVista {
                 }
                 case "2" -> {
                     controlador.pasarTurno();
-                    if(controlador.esTurno()){
+                    if(controlador.esTurno() && !controlador.terminoLaPartida()){
                         mostrarMensaje("Ingrese una de las siguientes opciones:\n1) Jugar carta\n2) Pasar turno");
-
                     }
 
                 }
