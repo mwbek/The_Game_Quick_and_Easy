@@ -1,11 +1,8 @@
 package Modelos;
 
-
 import Enumerados.ColorCarta;
 import Interfaces.ICarta;
 import Interfaces.IMazo;
-import exceptions.CartaDuplicadaException;
-
 import java.io.Serializable;
 import java.util.*;
 
@@ -15,8 +12,8 @@ public class Mazo implements IMazo, Serializable {
     //private final int CANTIDAD_COLORES = 5;
     //private final int CANTIDAD_CARTAS_POR_COLOR = 10;
 
-    private final int CANTIDAD_COLORES = 1;
-    private final int CANTIDAD_CARTAS_POR_COLOR = 3;
+    private final int CANTIDAD_COLORES = 3;
+    private final int CANTIDAD_CARTAS_POR_COLOR = 5;
 
 
     public Mazo() {

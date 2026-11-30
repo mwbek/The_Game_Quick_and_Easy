@@ -1,5 +1,4 @@
 package Modelos;
-import Enumerados.CartaDeIndicacion;
 import Interfaces.*;
 import exceptions.CartaNoExisteException;
 import exceptions.MovimientoInvalidoException;
