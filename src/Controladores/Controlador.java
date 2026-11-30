@@ -1,6 +1,5 @@
 package Controladores;
 
-import Enumerados.CartaDeIndicacion;
 import Enumerados.Eventos;
 import Interfaces.*;
 import Modelos.*;
@@ -12,10 +11,7 @@ import exceptions.CantidadJugadoresException;
 import exceptions.CartaNoExisteException;
 import exceptions.MovimientoInvalidoException;
 import exceptions.PartidaIniciadaException;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
 
-import java.rmi.Remote;
 import java.rmi.RemoteException;
 import java.util.Arrays;
 import java.util.List;
@@ -189,10 +185,9 @@ public class Controlador implements IControladorRemoto {
         System.exit(0);
     }
 
-    public ObservableList<IJugador> getListaJugadores(){
+    public List<IJugador> getListaJugadores(){
         try{
-            List<IJugador> jugadores = Arrays.stream(juego.getJugadores()).toList();
-            return FXCollections.observableList(jugadores);
+            return Arrays.stream(juego.getJugadores()).toList();
 
         } catch (RemoteException e) {
             vista.mostrarError("No se pudo obtener la lista de jugadores: " + e.getMessage());
@@ -290,8 +285,11 @@ public class Controlador implements IControladorRemoto {
     public void jugarCarta(int indiceCarta, int indicePila){
         try{
             indiceCarta--; //Resto uno al indice de carta porque se pasa 1 y 2
-            if (indicePila == 1)juego.jugarCarta(jugador,CartaDeIndicacion.ASCENDENTE, indiceCarta);
-            else juego.jugarCarta(jugador,CartaDeIndicacion.DESCENDENTE, indiceCarta);
+            IPilaDeIndicacion pilaAJugar;
+            if(indicePila == 1) pilaAJugar = juego.getPilaAscendente();
+            else pilaAJugar = juego.getPilaDescendente();
+            juego.jugarCarta(jugador,pilaAJugar, indiceCarta);
+
         }
         catch (CartaNoExisteException | MovimientoInvalidoException | PartidaIniciadaException | RemoteException e){
             vista.mostrarError(e.getMessage());

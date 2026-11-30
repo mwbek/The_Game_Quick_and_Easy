@@ -2,11 +2,9 @@ package Vista.VistaConsolaGrafica;
 
 import Controladores.Controlador;
 import Interfaces.IJugador;
-import Interfaces.IVista;
 import Vista.ControladorGrafico;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
@@ -22,8 +20,7 @@ public class VistaConsolaController extends ControladorGrafico {
     private ListView<String> jugadoresEnSala;
     @FXML
     private TextField inputTexto;
-    @FXML
-    private Button btnEnviar;
+
 
     private VistaConsolaGrafica vista;
 
@@ -38,9 +35,7 @@ public class VistaConsolaController extends ControladorGrafico {
 
     @FXML
     public void initialize(){
-        inputTexto.setOnAction(event -> {
-            onEnviar(event);
-        });
+        inputTexto.setOnAction(this::onEnviar);
     }
 
     public void agregarMensaje(String mensaje){
