@@ -1,4 +1,3 @@
-import Enumerados.CartaDeIndicacion;
 import Enumerados.ColorCarta;
 import Enumerados.Eventos;
 import Interfaces.IJugador;
@@ -69,7 +68,7 @@ public class TheGameTest {
 
         iniciarMazo();
 
-        Assertions.assertThrows(MovimientoInvalidoException.class, () -> juego.jugarCarta(ludmila, CartaDeIndicacion.ASCENDENTE, 0));
+        Assertions.assertThrows(MovimientoInvalidoException.class, () -> juego.jugarCarta(ludmila, new PilaAscendente(), 0));
 
         Assertions.assertEquals(2, ludmila.getCantidadCartasEnMano());
         Assertions.assertNull(juego.getUltimaCartaAscendente());
@@ -89,14 +88,14 @@ public class TheGameTest {
     @Test
     void jugarAntesDeIniciarLanzaExcepcion() {
         Assertions.assertThrows(PartidaIniciadaException.class,
-                () -> juego.jugarCarta(martin, CartaDeIndicacion.ASCENDENTE, 0));
+                () -> juego.jugarCarta(martin, new PilaAscendente(), 0));
     }
 
     @Test
     void turnoCompletoReponeCartasYPasaElTurno() throws RemoteException {
         iniciarMazo();
 
-        juego.jugarCarta(martin, CartaDeIndicacion.ASCENDENTE, 0);   // juega el 6
+        juego.jugarCarta(martin, new PilaAscendente(), 0);   // juega el 6
         Assertions.assertEquals(1, martin.getCantidadCartasEnMano());
         Assertions.assertEquals(new Carta(ColorCarta.ROJO, 6), juego.getUltimaCartaAscendente());
 
@@ -129,16 +128,16 @@ public class TheGameTest {
 
         juego.inicializarPartida(mazo);
 
-        juego.jugarCarta(martin, CartaDeIndicacion.ASCENDENTE, 0);    // 3
-        juego.jugarCarta(martin, CartaDeIndicacion.ASCENDENTE, 0);    // 5
+        juego.jugarCarta(martin, new PilaAscendente(), 0);    // 3
+        juego.jugarCarta(martin, new PilaAscendente(), 0);    // 5
         juego.pasarDeRonda(martin);
 
         // Ana quedó sin cartas pero Beto todavía tiene: la partida sigue
         Assertions.assertEquals(Eventos.JUGANDO, juego.getEstadoPartida());
         Assertions.assertSame(ludmila, juego.getJugadorActual());
 
-        juego.jugarCarta(ludmila, CartaDeIndicacion.DESCENDENTE, 0);  // 8
-        juego.jugarCarta(ludmila, CartaDeIndicacion.DESCENDENTE, 0);  // 6
+        juego.jugarCarta(ludmila, new PilaDescendente(), 0);  // 8
+        juego.jugarCarta(ludmila, new PilaDescendente(), 0);  // 6
         juego.pasarDeRonda(ludmila);
 
         Assertions.assertEquals(Eventos.GANARON, juego.getEstadoPartida());
@@ -167,8 +166,8 @@ public class TheGameTest {
         juego.inicializarPartida(mazo);
 
 
-        juego.jugarCarta(martin, CartaDeIndicacion.ASCENDENTE, 0);    // 9
-        juego.jugarCarta(martin, CartaDeIndicacion.DESCENDENTE, 0);   // 2
+        juego.jugarCarta(martin, new PilaAscendente(), 0);    // 9
+        juego.jugarCarta(martin, new PilaDescendente(), 0);   // 2
         juego.pasarDeRonda(martin);
 
         Assertions.assertEquals(Eventos.PERDIERON, juego.getEstadoPartida());
@@ -198,12 +197,12 @@ public class TheGameTest {
         juego.inicializarPartida(mazo);
 
 
-        juego.jugarCarta(martin, CartaDeIndicacion.ASCENDENTE, 0);
-        juego.jugarCarta(martin, CartaDeIndicacion.DESCENDENTE, 0);
+        juego.jugarCarta(martin, new PilaAscendente(), 0);
+        juego.jugarCarta(martin, new PilaDescendente(), 0);
         juego.pasarDeRonda(martin);                                   // PERDIERON
 
         Assertions.assertThrows(MovimientoInvalidoException.class,
-                () -> juego.jugarCarta(ludmila, CartaDeIndicacion.ASCENDENTE, 0));
+                () -> juego.jugarCarta(ludmila, new PilaAscendente(), 0));
         Assertions.assertThrows(MovimientoInvalidoException.class,
                 () -> juego.pasarDeRonda(ludmila));
     }

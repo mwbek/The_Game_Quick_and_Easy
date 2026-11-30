@@ -1,6 +1,4 @@
-import Enumerados.CartaDeIndicacion;
 import Enumerados.ColorCarta;
-import Interfaces.IMazo;
 import Modelos.*;
 import exceptions.CartaNoExisteException;
 import exceptions.MovimientoInvalidoException;
@@ -16,7 +14,7 @@ public class JugadorTest {
     public void setup(){
         jugador = new Jugador("Martin");
         mazo = new MazoMock();
-        pilaAscendente = new PilaDeIndicacion(CartaDeIndicacion.ASCENDENTE);
+        pilaAscendente = new PilaAscendente();
     }
 
     @Test
@@ -71,13 +69,13 @@ public class JugadorTest {
         Assertions.assertEquals(2, jugador.getCantidadCartasEnMano());
 
         //Jugada valida
-        Assertions.assertDoesNotThrow(() -> jugador.jugarCarta(new PilaDeIndicacion(CartaDeIndicacion.ASCENDENTE), new Carta(ColorCarta.ROJO, 5)));
+        Assertions.assertDoesNotThrow(() -> jugador.jugarCarta(new PilaAscendente(), new Carta(ColorCarta.ROJO, 5)));
 
         //Reviso que se haya eliminado de la mano
         Assertions.assertEquals(1, jugador.getCantidadCartasEnMano());
         Assertions.assertEquals(new Carta(ColorCarta.VERDE, 7), jugador.getCartas()[0]);
 
-        Assertions.assertDoesNotThrow(() -> jugador.jugarCarta(new PilaDeIndicacion(CartaDeIndicacion.DESCENDENTE), new Carta(ColorCarta.VERDE, 7)));
+        Assertions.assertDoesNotThrow(() -> jugador.jugarCarta(new PilaDescendente(), new Carta(ColorCarta.VERDE, 7)));
 
         //Reviso que se haya eliminado de la mano
         Assertions.assertEquals(0, jugador.getCantidadCartasEnMano());

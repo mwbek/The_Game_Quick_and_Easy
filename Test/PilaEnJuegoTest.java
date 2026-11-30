@@ -1,4 +1,3 @@
-import Enumerados.CartaDeIndicacion;
 import Enumerados.ColorCarta;
 import Modelos.*;
 import org.junit.jupiter.api.Assertions;
@@ -12,14 +11,11 @@ public class PilaEnJuegoTest {
     public void crearPilaAscendenteYDescedenteTest()
     {
 
-        PilaDeIndicacion pilaAscendente = new PilaDeIndicacion(CartaDeIndicacion.ASCENDENTE);
-        PilaDeIndicacion pilaDescendente = new PilaDeIndicacion(CartaDeIndicacion.DESCENDENTE);
+        PilaDeIndicacion pilaAscendente = new PilaAscendente();
+        PilaDeIndicacion pilaDescendente = new PilaDescendente();
 
         Assertions.assertNotEquals(null, pilaAscendente);
         Assertions.assertNotEquals(null, pilaDescendente);
-
-        Assertions.assertEquals(CartaDeIndicacion.ASCENDENTE, pilaAscendente.getTipo());
-        Assertions.assertEquals(CartaDeIndicacion.DESCENDENTE, pilaDescendente.getTipo());
 
     }
 
@@ -27,7 +23,7 @@ public class PilaEnJuegoTest {
     @Test
     public void agregarCartasValidasPilaAscendenteTest()
     {
-        PilaDeIndicacion pilaAscendente = new PilaDeIndicacion(CartaDeIndicacion.ASCENDENTE);
+        PilaDeIndicacion pilaAscendente = new PilaAscendente();
 
         //Pongo primera carta (Puede ser cualquiera)
         pilaAscendente.agregarCarta(new Carta(ColorCarta.AZUL, 4));
@@ -47,7 +43,7 @@ public class PilaEnJuegoTest {
     @Test
     public void agregarCartasValidasPilaDescendenteTest()
     {
-        PilaDeIndicacion pilaDescendente = new PilaDeIndicacion(CartaDeIndicacion.DESCENDENTE);
+        PilaDeIndicacion pilaDescendente = new PilaDescendente();
 
         //Pongo primera carta (Puede ser cualquiera)
         pilaDescendente.agregarCarta(new Carta(ColorCarta.AZUL, 6));
@@ -68,7 +64,7 @@ public class PilaEnJuegoTest {
     @Test
     public void agregarCartasInvalidasPilaAscendenteTest()
     {
-        PilaDeIndicacion pilaAscendente = new PilaDeIndicacion(CartaDeIndicacion.ASCENDENTE);
+        PilaDeIndicacion pilaAscendente = new PilaAscendente();
 
         //Pongo primera carta (Puede ser cualquiera)
         Assertions.assertTrue(pilaAscendente.agregarCarta(new Carta(ColorCarta.AZUL, 6)));
@@ -87,7 +83,7 @@ public class PilaEnJuegoTest {
     @Test
     public void agregarCartasInvalidasPilaDescendenteTest()
     {
-        PilaDeIndicacion pilaDescendente = new PilaDeIndicacion(CartaDeIndicacion.DESCENDENTE);
+        PilaDeIndicacion pilaDescendente = new PilaDescendente();
 
         //Pongo primera carta (Puede ser cualquiera)
         Assertions.assertTrue(pilaDescendente.agregarCarta(new Carta(ColorCarta.AZUL, 6)));
