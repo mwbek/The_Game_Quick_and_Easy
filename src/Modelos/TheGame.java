@@ -1,6 +1,5 @@
 package Modelos;
 
-import Enumerados.CartaDeIndicacion;
 import Enumerados.Eventos;
 import Interfaces.*;
 import Persistencia.EstadisticasJugador;
@@ -31,8 +30,8 @@ public class TheGame extends ObservableRemoto implements ITheGame {
     private final int MAXIMO_JUGADORES = 5;
 
     //Con las pilas aplico polimorfismo usando la intefaz 'IPilaDeIndicacion'
-    private IPilaDeIndicacion pilaDescendente;
-    private IPilaDeIndicacion pilaAscendente;
+    IPilaDeIndicacion pilaAscendente;
+    IPilaDeIndicacion pilaDescendente;
 
     private int rondaActual;
 
@@ -42,11 +41,8 @@ public class TheGame extends ObservableRemoto implements ITheGame {
     public TheGame() {
 
         this(PersistenciaPartida.ARCHIVO_POR_DEFECTO);
-
-        pilaDescendente = new PilaDeIndicacion(CartaDeIndicacion.DESCENDENTE);
-        pilaAscendente = new PilaDeIndicacion(CartaDeIndicacion.ASCENDENTE);
-        jugadores = new ArrayDeque<>();
         estadoPartida = Eventos.SIN_INICIAR;
+        jugadores = new ArrayDeque<>();
     }
 
     public TheGame(String archivoPersistencia) {
@@ -63,32 +59,6 @@ public class TheGame extends ObservableRemoto implements ITheGame {
     }
 
 
-    private void guardarHistorial() {
-        try {
-            PersistenciaPartida.guardar(historial, archivoPersistencia);
-        } catch (IOException e) {
-            System.err.println("No se pudo guardar el historial: " + e.getMessage());
-        }
-    }
-
-    private void registrarResultado() throws RemoteException {
-        for (IJugador j : jugadores) {
-            if (estadoPartida == Eventos.GANARON)   historial.registrarVictoria(j.getNombre());
-            if (estadoPartida == Eventos.PERDIERON) historial.registrarDerrota(j.getNombre());
-        }
-        guardarHistorial();
-    }
-
-    private void registrarAbandono(IJugador jugador) {
-        if (jugador == null || estadoPartida != Eventos.JUGANDO) return;
-        historial.registrarAbandono(jugador.getNombre());
-        guardarHistorial();
-    }
-
-    @Override
-    public List<EstadisticasJugador> getHistorial() throws RemoteException{
-        return historial.getEstadisticas();
-    }
 
     ///
     /// @param nombre nombre del jugador
@@ -116,6 +86,8 @@ public class TheGame extends ObservableRemoto implements ITheGame {
     public void cerrar(IObservadorRemoto controlador, IJugador jugador) throws RemoteException {
         removerObservador(controlador);
         if (!jugadores.contains(jugador)) return;
+
+        jugador = getJugador(jugador.getId()); //Recupero el jugador actualizado del lado del servidor
 
         //Actualizo su historial por abandono
         registrarAbandono(jugador);
@@ -164,10 +136,14 @@ public class TheGame extends ObservableRemoto implements ITheGame {
         if(mazo == null) throw new IllegalArgumentException("El mazo no puede ser nulo");
         if(jugadores.size() < 2) throw new CantidadJugadoresException("Se necesitan al menos 2 jugadores para iniciar la partida");
 
+        pilaAscendente = new PilaAscendente();
+        pilaDescendente = new PilaDescendente();
+
         this.mazo = mazo;
         rondaActual = 1;
         estadoPartida = Eventos.JUGANDO;
         jugadorActual = jugadores.peek();
+
 
         //repartir cartas a cada jugador
         for(int i = 0; i < CARTAS_MAXIMAS; i++) {
@@ -177,6 +153,7 @@ public class TheGame extends ObservableRemoto implements ITheGame {
         notificarObservadores(Eventos.INICIO_PARTIDA);
     }
 
+    //TODO: Eliminar si no tiene uso
     @Override
     public IJugador getUltimoJugadorAgregado() throws RemoteException{
         return jugadores.stream().toList().getLast();
@@ -248,23 +225,27 @@ public class TheGame extends ObservableRemoto implements ITheGame {
     /// @throws CartaNoExisteException Si la carta no esta en la mano
     /// @throws MovimientoInvalidoException No fue posible agregar la carta a la pila
     @Override
-    public void jugarCarta(IJugador jugadorTurno, CartaDeIndicacion tipoPila, int indiceCarta) throws RemoteException{
+    public void jugarCarta(IJugador jugadorTurno, IPilaDeIndicacion pilaIndicacion, int indiceCarta)throws RemoteException{
 
         if(estadoPartida == Eventos.SIN_INICIAR) throw new PartidaIniciadaException("La partida no inicio");
         if(estadoPartida != Eventos.JUGANDO) throw new MovimientoInvalidoException("Partida finalizada");
 
-        IJugador jugador = getJugador(jugadorTurno.getId());
+        IJugador jugador = getJugador(jugadorTurno.getId()); //Obtengo el jugador actualizado
         if(!jugador.equals(jugadorActual)) throw new MovimientoInvalidoException("[Jugada invalida] - Es turno del jugador " + jugadorActual.getNombre());
 
 
-        ICarta carta = getCarta(jugador, tipoPila, indiceCarta);
+        //Obtengo la pila actualizada
+        if(pilaAscendente.equals(pilaIndicacion)) pilaIndicacion = pilaAscendente;
+        else pilaIndicacion = pilaDescendente;
+
+        ICarta carta = getCarta(jugador, pilaIndicacion, indiceCarta);
 
         //Tomo pila. No controlo las excepciones con un Catch para que las reciba un metodo superior
-        if(tipoPila == CartaDeIndicacion.ASCENDENTE) jugador.jugarCarta(pilaAscendente,carta);
-        else jugador.jugarCarta(pilaDescendente,carta);
+        jugador.jugarCarta(pilaIndicacion,carta); //Se reemplazo el IF por una unica linea que reciba la clase abstracta
 
         notificarObservadores(Eventos.CARTA_JUGADA);
     }
+
 
     @Override
     public int getRondaActual()throws RemoteException{
@@ -279,12 +260,12 @@ public class TheGame extends ObservableRemoto implements ITheGame {
 
     @Override
     public ICarta getUltimaCartaAscendente()throws RemoteException{
-        return pilaAscendente.getUltimaCarta();
+        return pilaAscendente.getUltimaCarta(); //La primera siempre es ascendente
     }
 
     @Override
     public ICarta getUltimaCartaDescendente()throws RemoteException{
-        return pilaDescendente.getUltimaCarta();
+        return pilaDescendente.getUltimaCarta(); //La ultima siempre es descendente
     }
 
     private void chequearEstadoPartida() throws RemoteException
@@ -312,16 +293,31 @@ public class TheGame extends ObservableRemoto implements ITheGame {
         return null;
     }
 
+
     @Override
     public void resetarPartida() throws RemoteException {
-        pilaDescendente = new PilaDeIndicacion(CartaDeIndicacion.DESCENDENTE);
-        pilaAscendente = new PilaDeIndicacion(CartaDeIndicacion.ASCENDENTE);
+
         jugadores = new ArrayDeque<>();
         anfitrion = null;
         mazo = null;
         jugadorActual = null;
         ultimoQueSalio = null;
         estadoPartida = Eventos.SIN_INICIAR;
+    }
+
+    @Override
+    public List<EstadisticasJugador> getHistorial() throws RemoteException{
+        return historial.getEstadisticas();
+    }
+
+    @Override
+    public IPilaDeIndicacion getPilaAscendente() throws RemoteException{
+        return pilaAscendente;
+    }
+
+    @Override
+    public IPilaDeIndicacion getPilaDescendente() throws RemoteException{
+        return pilaDescendente;
     }
 
 //  METODOS PRIVADOS
@@ -339,8 +335,9 @@ public class TheGame extends ObservableRemoto implements ITheGame {
 }
 
 
-    private ICarta getCarta(IJugador jugador, CartaDeIndicacion tipoPila, int indiceCarta) {
+    private ICarta getCarta(IJugador jugador, IPilaDeIndicacion tipoPila, int indiceCarta) {
 
+        //TODO: Refactorizar y eliminar CartaDeIndicacion
         ICarta[] manoCartas = jugador.getCartas();
 
         if(manoCartas.length == 0) throw new CartaNoExisteException("La mano de cartas esta vacia");
@@ -351,6 +348,7 @@ public class TheGame extends ObservableRemoto implements ITheGame {
     }
 
     private boolean jugadorPuedePasarRonda(IJugador jugador) {
+        //TODO: Revisar posible bug al finalizar partida con que el jugador tenga una sola carta pero no haya jugado ninguna
         return jugador.getCantidadCartasEnMano() < CARTAS_MAXIMAS;
     }
 
@@ -373,5 +371,30 @@ public class TheGame extends ObservableRemoto implements ITheGame {
         //Si no se cumple nada, no tiene movimiento valido
         return false;
     }
+
+
+    private void guardarHistorial() {
+        try {
+            PersistenciaPartida.guardar(historial, archivoPersistencia);
+        } catch (IOException e) {
+            System.err.println("No se pudo guardar el historial: " + e.getMessage());
+        }
+    }
+
+    private void registrarResultado() throws RemoteException {
+        for (IJugador j : jugadores) {
+            if (estadoPartida == Eventos.GANARON)   historial.registrarVictoria(j.getNombre());
+            if (estadoPartida == Eventos.PERDIERON) historial.registrarDerrota(j.getNombre());
+        }
+        guardarHistorial();
+    }
+
+    private void registrarAbandono(IJugador jugador) {
+        if (jugador == null || estadoPartida != Eventos.JUGANDO) return;
+        historial.registrarAbandono(jugador.getNombre());
+        guardarHistorial();
+    }
+
+
 
 }
