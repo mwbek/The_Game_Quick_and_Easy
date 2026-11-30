@@ -1,6 +1,5 @@
 package Modelos;
 
-import Enumerados.CartaDeIndicacion;
 import Interfaces.ICarta;
 import Interfaces.IPilaDeIndicacion;
 
