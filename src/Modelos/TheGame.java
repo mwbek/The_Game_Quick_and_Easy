@@ -21,7 +21,6 @@ public class TheGame extends ObservableRemoto implements ITheGame {
 
     private Eventos estadoPartida;
     private Queue<IJugador> jugadores;
-    private IJugador jugadorActual = null;
     private IMazo mazo;
     private static final int CARTAS_MAXIMAS = Mano.getCartasMaximas();
     private IJugador anfitrion;
@@ -34,6 +33,7 @@ public class TheGame extends ObservableRemoto implements ITheGame {
     IPilaDeIndicacion pilaDescendente;
 
     private int rondaActual;
+    private ITurno turno;
 
     private final String archivoPersistencia;
     private HistorialJugadores historial;
@@ -92,7 +92,7 @@ public class TheGame extends ObservableRemoto implements ITheGame {
         //Actualizo su historial por abandono
         registrarAbandono(jugador);
 
-        boolean eraSuTurno = jugador.equals(jugadorActual);
+        boolean eraSuTurno = turno.esTurno(jugador);
         if(mazo != null){
             mazo.devolverCartas(Arrays.stream(jugador.getCartas()).toList());
         }
@@ -113,10 +113,9 @@ public class TheGame extends ObservableRemoto implements ITheGame {
         }
 
         if (eraSuTurno) {
-            jugadorActual = jugadores.element();
-            if (jugadorActual.getCantidadCartasEnMano() == 0) pasarJugador();
+            turno = turno.siguiente(jugadores.element()); //Paso el turno
+            if (turno.getJugador().getCantidadCartasEnMano() == 0) pasarJugador(); //Y si el nuevo jugador no tiene carta, vuelvo a pasar de turno
         }
-
 
         notificarObservadores(Eventos.JUGADOR_SALIO);
         if (eraSuTurno) notificarObservadores(Eventos.CAMBIO_DE_RONDA);
@@ -140,9 +139,8 @@ public class TheGame extends ObservableRemoto implements ITheGame {
         pilaDescendente = new PilaDescendente();
 
         this.mazo = mazo;
-        rondaActual = 1;
         estadoPartida = Eventos.JUGANDO;
-        jugadorActual = jugadores.peek();
+        turno = new Turno(jugadores.peek(), 1);
 
 
         //repartir cartas a cada jugador
@@ -151,12 +149,6 @@ public class TheGame extends ObservableRemoto implements ITheGame {
         }
 
         notificarObservadores(Eventos.INICIO_PARTIDA);
-    }
-
-    //TODO: Eliminar si no tiene uso
-    @Override
-    public IJugador getUltimoJugadorAgregado() throws RemoteException{
-        return jugadores.stream().toList().getLast();
     }
 
     @Override
@@ -182,8 +174,9 @@ public class TheGame extends ObservableRemoto implements ITheGame {
 
         IJugador jugador = getJugador(jugadorTurno.getId());
         if(jugador == null) throw new IllegalArgumentException("Jugador no puede ser nulo");
-        if(jugador != jugadorActual) throw new MovimientoInvalidoException("No puede pasar de ronda actualmente");
-        if(!jugadorPuedePasarRonda(jugador)) throw new MovimientoInvalidoException("Para pasar de ronda debe jugar al menos una carta");
+        if(!turno.esTurno(jugador)) throw new MovimientoInvalidoException("No puede pasar de ronda actualmente");
+        if(!turno.puedePasar()) throw new MovimientoInvalidoException("Para pasar de ronda debe jugar al menos una carta");
+
 
         //1) Se reponen cartas, el jugador toma del mazo
         //El jugador que pasa la ronda toma del mazo la cantidad de cartas que haya jugado
@@ -195,7 +188,6 @@ public class TheGame extends ObservableRemoto implements ITheGame {
 
         //2)Paso de ronda e incremento el contador de rondas
         pasarJugador();
-        rondaActual++;
 
         //3) Chequeo estado de la partida
         chequearEstadoPartida();
@@ -207,7 +199,7 @@ public class TheGame extends ObservableRemoto implements ITheGame {
 
     @Override
     public IJugador getJugadorActual() throws RemoteException{
-        return jugadorActual;
+        return turno.getJugador();
     }
 
     @Override
@@ -231,7 +223,7 @@ public class TheGame extends ObservableRemoto implements ITheGame {
         if(estadoPartida != Eventos.JUGANDO) throw new MovimientoInvalidoException("Partida finalizada");
 
         IJugador jugador = getJugador(jugadorTurno.getId()); //Obtengo el jugador actualizado
-        if(!jugador.equals(jugadorActual)) throw new MovimientoInvalidoException("[Jugada invalida] - Es turno del jugador " + jugadorActual.getNombre());
+        if(!jugador.equals(turno.getJugador())) throw new MovimientoInvalidoException("[Jugada invalida] - Es turno del jugador " + turno.getJugador().getNombre());
 
 
         //Obtengo la pila actualizada
@@ -242,6 +234,7 @@ public class TheGame extends ObservableRemoto implements ITheGame {
 
         //Tomo pila. No controlo las excepciones con un Catch para que las reciba un metodo superior
         jugador.jugarCarta(pilaIndicacion,carta); //Se reemplazo el IF por una unica linea que reciba la clase abstracta
+        turno.registrarJugada();
 
         notificarObservadores(Eventos.CARTA_JUGADA);
     }
@@ -249,7 +242,7 @@ public class TheGame extends ObservableRemoto implements ITheGame {
 
     @Override
     public int getRondaActual()throws RemoteException{
-        return rondaActual;
+        return turno.getRonda();
     }
 
     @Override
@@ -298,9 +291,9 @@ public class TheGame extends ObservableRemoto implements ITheGame {
     public void resetarPartida() throws RemoteException {
 
         jugadores = new ArrayDeque<>();
+        turno = null;
         anfitrion = null;
         mazo = null;
-        jugadorActual = null;
         ultimoQueSalio = null;
         estadoPartida = Eventos.SIN_INICIAR;
     }
@@ -324,20 +317,22 @@ public class TheGame extends ObservableRemoto implements ITheGame {
 
     private void pasarJugador(){
     if (jugadores.isEmpty()) throw new CantidadJugadoresException("No hay suficientes jugadores");
-
     if(mazo.esVacio() && jugadoresNoTienenMasCartas()) return;
 
     for(int i = 0; i < jugadores.size(); i++){
         jugadores.add(jugadores.poll());
-        jugadorActual = jugadores.element();
-        if(jugadorActual.getCantidadCartasEnMano() > 0) return;
+        IJugador jugadorSiguiente = jugadores.element();
+        //Si el proximo jugador tiene al menos 1 carta en la mano, pasa el turno
+        if(jugadorSiguiente.getCantidadCartasEnMano() > 0){
+            turno = turno.siguiente(jugadorSiguiente);
+            return;
+        }
     }
 }
 
 
     private ICarta getCarta(IJugador jugador, IPilaDeIndicacion tipoPila, int indiceCarta) {
 
-        //TODO: Refactorizar y eliminar CartaDeIndicacion
         ICarta[] manoCartas = jugador.getCartas();
 
         if(manoCartas.length == 0) throw new CartaNoExisteException("La mano de cartas esta vacia");
@@ -346,13 +341,6 @@ public class TheGame extends ObservableRemoto implements ITheGame {
 
         return manoCartas[indiceCarta];
     }
-
-    private boolean jugadorPuedePasarRonda(IJugador jugador) {
-        //TODO: Revisar posible bug al finalizar partida con que el jugador tenga una sola carta pero no haya jugado ninguna
-        return jugador.getCantidadCartasEnMano() < CARTAS_MAXIMAS;
-    }
-
-
 
     private boolean jugadoresNoTienenMasCartas(){
         //Reviso que cada jugador se haya quedado sin cartas para poder dar la condicion de partida ganada
@@ -365,7 +353,7 @@ public class TheGame extends ObservableRemoto implements ITheGame {
     /// Reviso todas las combinaciones posibles de la mano del jugador.
     /// @return Retorna true si tiene al menos un movimiento valido, caso contrario retorna false
     private boolean elJugadorTieneAlgunMovimientoValido(){
-        for (ICarta c : jugadorActual.getCartas()) {
+        for (ICarta c : turno.getJugador().getCartas()) {
             if (pilaAscendente.puedeAgregarCarta(c) || pilaDescendente.puedeAgregarCarta(c)) return true;
         }
         //Si no se cumple nada, no tiene movimiento valido

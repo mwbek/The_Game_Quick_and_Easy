@@ -24,7 +24,6 @@ public interface ITheGame extends IObservableRemoto {
     ICarta getUltimaCartaDescendente() throws RemoteException;
     IJugador getJugador(UUID id) throws RemoteException;
     IJugador getAnfitrion() throws RemoteException;
-    IJugador getUltimoJugadorAgregado() throws RemoteException;
     void cerrar(IObservadorRemoto controlador, IJugador jugador) throws RemoteException;
     IJugador getUltimoJugadorQueSalio() throws RemoteException;
     void resetarPartida() throws RemoteException;
