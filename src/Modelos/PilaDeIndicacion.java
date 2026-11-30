@@ -6,18 +6,19 @@ import Interfaces.IPilaDeIndicacion;
 
 import java.io.Serializable;
 import java.util.Stack;
+import java.util.UUID;
 
 /// Representa las cartas de indicacion (Ascendente y Descendente)
-public class PilaDeIndicacion implements IPilaDeIndicacion, Serializable {
+public abstract class PilaDeIndicacion implements IPilaDeIndicacion, Serializable {
 
-    private final CartaDeIndicacion indicacion;
-    private final Stack<ICarta> cartas;
-    public PilaDeIndicacion(CartaDeIndicacion indicacion) {
-        if(indicacion == null) throw new IllegalArgumentException("La carta de indicacion no puede ser nula");
+    protected final Stack<ICarta> cartas;
+    private final UUID id = UUID.randomUUID();
 
-        this.indicacion = indicacion;
+    public PilaDeIndicacion() {
         cartas = new Stack<>();
     }
+
+    public abstract boolean validarMovimientoPorPila(ICarta cartaNueva);
 
     @Override
     public boolean agregarCarta(ICarta carta) {
@@ -48,35 +49,10 @@ public class PilaDeIndicacion implements IPilaDeIndicacion, Serializable {
         }
         else{
             //Condicion 2: Son de distinto color, en este reviso a que pila se quiere agregar la carta
-            sePuedeAgregar = validarMovimientoPorPila(cartaTope, carta);
+            sePuedeAgregar = validarMovimientoPorPila(carta);
         }
 
         return sePuedeAgregar;
-    }
-
-
-
-    /// @return  Retorna el tipo de pila de indicacion
-    @Override
-    public CartaDeIndicacion getTipo(){
-        return indicacion;
-    }
-
-
-
-    private boolean validarMovimientoPorPila(ICarta cartaTope, ICarta cartaNueva){
-        boolean esMovimientoValido = false;
-        if(indicacion == CartaDeIndicacion.ASCENDENTE){
-            if(cartaNueva.getNumero() > cartaTope.getNumero()){
-                esMovimientoValido = true;
-            }
-        }
-        else{
-            if(cartaNueva.getNumero() < cartaTope.getNumero()){
-                esMovimientoValido = true;
-            }
-        }
-        return esMovimientoValido;
     }
 
     //Estos metodos se repiten en pilaAscendent y Desendente. Podrian ir en una clase heredada (abstracta?)
@@ -86,5 +62,18 @@ public class PilaDeIndicacion implements IPilaDeIndicacion, Serializable {
         return cartas.peek();
     }
 
+
+    //Estoy aplicando mismo concepto que con jugador.
+    //Le doy un ID a las pilas para poder utilizarlas en el controlador (Pasandome por RMI)
+    //y que los metodos de TheGame utilicen directamente el objeto de la Pila y no un indice
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof PilaDeIndicacion)) return false;
+        return id.equals(((PilaDeIndicacion) o).id);
+    }
+
+    @Override
+    public int hashCode() { return id.hashCode(); }
 
 }

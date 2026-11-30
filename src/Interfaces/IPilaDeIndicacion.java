@@ -1,13 +1,9 @@
 package Interfaces;
-
-import Enumerados.CartaDeIndicacion;
-import Modelos.Carta;
+import java.util.UUID;
 
 public interface IPilaDeIndicacion {
 
-    public boolean agregarCarta(ICarta carta);
-    public boolean puedeAgregarCarta(ICarta carta);
-    public CartaDeIndicacion getTipo();
-    public ICarta getUltimaCarta();
-
+    boolean agregarCarta(ICarta carta);
+    boolean puedeAgregarCarta(ICarta carta);
+    ICarta getUltimaCarta();
 }
